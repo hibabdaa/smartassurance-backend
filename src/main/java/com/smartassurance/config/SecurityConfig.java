@@ -16,6 +16,7 @@ import java.util.Arrays;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+    // On utilise NoOpPasswordEncoder pour la démo (pas de hachage)
 
     // On utilise NoOpPasswordEncoder pour la démo (pas de hachage)
     @Bean
