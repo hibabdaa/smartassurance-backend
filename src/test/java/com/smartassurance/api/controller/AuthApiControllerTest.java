@@ -1,0 +1,57 @@
+package com.smartassurance.api.controller;
+
+import com.smartassurance.entity.Utilisateur;
+import com.smartassurance.entity.enums.Role;
+import com.smartassurance.repository.ClientRepository;
+import com.smartassurance.repository.DemandeRepository;
+import com.smartassurance.repository.UtilisateurRepository;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.Optional;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(AuthApiController.class)
+@AutoConfigureMockMvc(addFilters = false)
+class AuthApiControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private UtilisateurRepository utilisateurRepository;
+
+    @MockitoBean
+    private ClientRepository clientRepository;
+
+    @MockitoBean
+    private DemandeRepository demandeRepository;
+
+    @MockitoBean
+    private PasswordEncoder passwordEncoder;
+
+    @Test
+    void testLoginSuccess() throws Exception {
+        Utilisateur user = new Utilisateur();
+        user.setUsername("admin");
+        user.setPassword("admin123");
+        user.setRole(Role.ADMIN);
+        user.setActif(true);
+
+        Mockito.when(utilisateurRepository.findByUsername("admin")).thenReturn(Optional.of(user));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"admin\",\"password\":\"admin123\"}"))
+                .andExpect(status().isOk());
+    }
+}
