@@ -10,6 +10,8 @@ API REST de gestion des demandes de remboursement avec détection de fraude (mot
 - Spring AI (Ollama / Llama 3.1)
 - Maven
 
+// a)
+
 ## 🚀 Lancement local
 1. Cloner le dépôt
 2. Configurer la base de données dans `src/main/resources/application.properties`
