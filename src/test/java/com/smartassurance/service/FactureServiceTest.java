@@ -4,6 +4,7 @@ import com.smartassurance.dto.FactureRequest;
 import com.smartassurance.dto.FactureResponse;
 import com.smartassurance.entity.Facture;
 import com.smartassurance.entity.enums.StatutFacture;
+import com.smartassurance.exception.ConflictException;
 import com.smartassurance.repository.FactureRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -170,5 +171,14 @@ class FactureServiceTest {
         when(factureRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class, () -> factureService.findById(99L));
+    }
+
+    @Test
+    void create_referenceExistante_leveConflictException() {
+        when(factureRepository.existsByReference("FAC-001")).thenReturn(true);
+        FactureRequest request = new FactureRequest("FAC-001", new BigDecimal("1000"), new BigDecimal("20"), 42L);
+
+        assertThrows(ConflictException.class, () -> factureService.create(request));
+        verify(factureRepository, never()).save(any());
     }
 }

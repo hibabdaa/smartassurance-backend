@@ -4,6 +4,7 @@ import com.smartassurance.dto.FactureRequest;
 import com.smartassurance.dto.FactureResponse;
 import com.smartassurance.entity.Facture;
 import com.smartassurance.entity.enums.StatutFacture;
+import com.smartassurance.exception.ConflictException;
 import com.smartassurance.repository.FactureRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,9 @@ public class FactureService {
 
     @Transactional
     public FactureResponse create(FactureRequest request) {
+        if (factureRepository.existsByReference(request.getReference())) {
+            throw new ConflictException("Une facture existe déjà avec la référence : " + request.getReference());
+        }
         Facture facture = new Facture();
         facture.setReference(request.getReference());
         facture.setMontantHt(request.getMontantHt());

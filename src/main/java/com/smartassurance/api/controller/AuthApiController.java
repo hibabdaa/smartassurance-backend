@@ -3,6 +3,7 @@ package com.smartassurance.api.controller;
 import com.smartassurance.dto.LoginRequest;
 import com.smartassurance.dto.RegisterRequest;
 import com.smartassurance.dto.UserUpdateDto;
+import com.smartassurance.dto.UtilisateurCreateRequest;
 import com.smartassurance.entity.Client;
 import com.smartassurance.entity.DemandeRemboursement;
 import com.smartassurance.entity.Utilisateur;
@@ -11,7 +12,11 @@ import com.smartassurance.entity.enums.StatutDemande;
 import com.smartassurance.entity.enums.TypeClient;
 import com.smartassurance.repository.ClientRepository;
 import com.smartassurance.repository.DemandeRepository;
+import com.smartassurance.exception.ConflictException;
 import com.smartassurance.repository.UtilisateurRepository;
+import com.smartassurance.service.UtilisateurService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
@@ -31,15 +36,18 @@ public class AuthApiController {
     private final ClientRepository clientRepository;
     private final DemandeRepository demandeRepository;
     private final PasswordEncoder passwordEncoder;
+    private final UtilisateurService utilisateurService;
 
     public AuthApiController(UtilisateurRepository utilisateurRepository,
                              ClientRepository clientRepository,
                              DemandeRepository demandeRepository,
-                             PasswordEncoder passwordEncoder) {
+                             PasswordEncoder passwordEncoder,
+                             UtilisateurService utilisateurService) {
         this.utilisateurRepository = utilisateurRepository;
         this.clientRepository = clientRepository;
         this.demandeRepository = demandeRepository;
         this.passwordEncoder = passwordEncoder;
+        this.utilisateurService = utilisateurService;
     }
 
     @PostMapping("/login")
@@ -94,6 +102,17 @@ public class AuthApiController {
     @GetMapping("/utilisateurs")
     public List<Utilisateur> getAllUtilisateurs() {
         return utilisateurRepository.findAll();
+    }
+
+    // Création par l'administrateur, avec choix du rôle (/register, public, ne crée que des clients)
+    @PostMapping("/utilisateurs")
+    public ResponseEntity<?> createUtilisateur(@Valid @RequestBody UtilisateurCreateRequest request) {
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(utilisateurService.create(request));
+        } catch (ConflictException e) {
+            // Message en texte brut, comme les autres endpoints de ce contrôleur : l'écran admin l'affiche tel quel
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        }
     }
 
     @PutMapping("/utilisateurs/{id}")

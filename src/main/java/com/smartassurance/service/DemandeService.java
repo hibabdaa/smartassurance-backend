@@ -6,6 +6,7 @@ import com.smartassurance.entity.DemandeRemboursement;
 import com.smartassurance.entity.Utilisateur;
 import com.smartassurance.entity.enums.NiveauRisque;
 import com.smartassurance.entity.enums.StatutDemande;
+import com.smartassurance.exception.ResourceNotFoundException;
 import com.smartassurance.repository.ClientRepository;
 import com.smartassurance.repository.DemandeRepository;
 import com.smartassurance.repository.UtilisateurRepository;
@@ -136,7 +137,7 @@ public class DemandeService {
 
     public void changerStatut(Long id, StatutDemande statut) {
         DemandeRemboursement demande = demandeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Demande introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Demande introuvable : " + id));
         demande.setStatut(statut);
         demande.setDateTraitement(LocalDateTime.now());
         demandeRepository.save(demande);
@@ -144,7 +145,7 @@ public class DemandeService {
 
     public DemandeRemboursement findById(Long id) {
         return demandeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Demande introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Demande introuvable : " + id));
     }
 
     public List<DemandeRemboursement> findDemandesByUsername(String username) {
