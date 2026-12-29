@@ -14,7 +14,14 @@ API REST de gestion des demandes de remboursement avec détection de fraude (mot
 
 ## 🚀 Lancement local
 1. Cloner le dépôt
-2. Configurer la base de données dans `src/main/resources/application.properties`
+2. Définir les variables d'environnement (aucun secret dans le dépôt) :
+
+   | Variable | Obligatoire | Rôle |
+   |---|---|---|
+   | `DB_URL` | oui | URL JDBC, ex. `jdbc:mysql://hote:port/smartassurance` |
+   | `DB_USERNAME` / `DB_PASSWORD` | oui | Identifiants MySQL |
+   | `CORS_ALLOWED_ORIGINS` | non | Origines du frontend, séparées par des virgules (défaut `http://localhost:5173`) |
+   | `DEMO_ADMIN_PASSWORD`, `DEMO_GESTIONNAIRE_PASSWORD`, `DEMO_CLIENT_PASSWORD` | non | Crée le compte de démonstration correspondant s'il n'existe pas |
 3. Lancer l'application :
    ```bash
    ./mvnw spring-boot:run

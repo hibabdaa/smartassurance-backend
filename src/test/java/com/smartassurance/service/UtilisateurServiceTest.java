@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -79,6 +80,23 @@ class UtilisateurServiceTest {
         Client client = utilisateurEnregistre().getClient();
         assertEquals("SARL Tech", client.getNom());
         assertEquals("nouveau@mail.com", client.getEmail());
+    }
+
+    @Test
+    void hacherMotsDePasseEnClair_ignoreLesMotsDePasseDejaHaches() {
+        String hash = "$2a$10$" + "a".repeat(53);
+        Utilisateur ancien = new Utilisateur();
+        ancien.setPassword("pwd");
+        Utilisateur recent = new Utilisateur();
+        recent.setPassword(hash);
+        when(utilisateurRepository.findAll()).thenReturn(List.of(ancien, recent));
+        when(passwordEncoder.encode("pwd")).thenReturn("encodé");
+
+        service.hacherMotsDePasseEnClair();
+
+        assertEquals("encodé", ancien.getPassword());
+        assertEquals(hash, recent.getPassword());
+        verify(utilisateurRepository).saveAll(List.of(ancien));
     }
 
     @Test

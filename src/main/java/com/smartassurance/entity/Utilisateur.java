@@ -1,5 +1,6 @@
 package com.smartassurance.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.smartassurance.entity.enums.Role;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -22,6 +23,7 @@ public class Utilisateur {
     @Column(nullable = false, unique = true)
     private String username;
 
+    @JsonIgnore // jamais renvoyé par l'API, même haché
     @Column(nullable = false)
     private String password;
 

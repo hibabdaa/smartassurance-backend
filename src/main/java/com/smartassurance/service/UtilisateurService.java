@@ -14,9 +14,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.regex.Pattern;
 
 @Service
 public class UtilisateurService {
+
+    private static final Pattern HASH_BCRYPT = Pattern.compile("\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}");
 
     private final UtilisateurRepository utilisateurRepository;
     private final ClientRepository clientRepository;
@@ -49,6 +53,16 @@ public class UtilisateurService {
 
         Utilisateur cree = utilisateurRepository.save(user);
         return new UtilisateurResponse(cree.getId(), cree.getUsername(), cree.getEmail(), cree.getRole(), cree.isActif());
+    }
+
+    /** Hache les mots de passe encore stockés en clair ; sans effet sur ceux qui sont déjà en BCrypt. */
+    @Transactional
+    public void hacherMotsDePasseEnClair() {
+        List<Utilisateur> enClair = utilisateurRepository.findAll().stream()
+                .filter(user -> !HASH_BCRYPT.matcher(user.getPassword()).matches())
+                .toList();
+        enClair.forEach(user -> user.setPassword(passwordEncoder.encode(user.getPassword())));
+        utilisateurRepository.saveAll(enClair);
     }
 
     private Client creerFicheClient(UtilisateurCreateRequest request) {

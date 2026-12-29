@@ -15,10 +15,18 @@ import com.smartassurance.repository.DemandeRepository;
 import com.smartassurance.exception.ConflictException;
 import com.smartassurance.repository.UtilisateurRepository;
 import com.smartassurance.service.UtilisateurService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -37,6 +45,7 @@ public class AuthApiController {
     private final DemandeRepository demandeRepository;
     private final PasswordEncoder passwordEncoder;
     private final UtilisateurService utilisateurService;
+    private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
     public AuthApiController(UtilisateurRepository utilisateurRepository,
                              ClientRepository clientRepository,
@@ -51,17 +60,19 @@ public class AuthApiController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request,
+                                   HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         Optional<Utilisateur> userOpt = utilisateurRepository.findByUsername(request.getUsername());
 
-        // ⬇️ C'est la ligne d'origine (avec le hachage BCrypt)
-        if (userOpt.isPresent() && request.getPassword().equals(userOpt.get().getPassword())) {
+        if (userOpt.isPresent() && passwordEncoder.matches(request.getPassword(), userOpt.get().getPassword())) {
             Utilisateur user = userOpt.get();
 
             // Vérification si le compte est actif
             if (!user.isActif()) {
                 return ResponseEntity.status(403).body("Votre compte a été désactivé. Veuillez contacter l'administrateur.");
             }
+
+            ouvrirSession(user, httpRequest, httpResponse);
 
             Map<String, String> response = new HashMap<>();
             response.put("message", "Connexion réussie");
@@ -73,8 +84,19 @@ public class AuthApiController {
         }
     }
 
+    /** Enregistre l'utilisateur dans la session HTTP : c'est elle que vérifient les règles de SecurityConfig. */
+    private void ouvrirSession(Utilisateur user, HttpServletRequest request, HttpServletResponse response) {
+        if (request.getSession(false) != null) {
+            request.changeSessionId(); // évite la fixation de session
+        }
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                user.getUsername(), null, AuthorityUtils.createAuthorityList("ROLE_" + user.getRole().name())));
+        securityContextRepository.saveContext(context, request, response);
+    }
+
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
         if (utilisateurRepository.findByUsername(request.getUsername()).isPresent()) {
             return ResponseEntity.badRequest().body("Ce nom d'utilisateur existe déjà.");
         }
@@ -116,7 +138,7 @@ public class AuthApiController {
     }
 
     @PutMapping("/utilisateurs/{id}")
-    public ResponseEntity<?> updateUtilisateur(@PathVariable Long id, @RequestBody UserUpdateDto updateReq) {
+    public ResponseEntity<?> updateUtilisateur(@PathVariable Long id, @Valid @RequestBody UserUpdateDto updateReq) {
         Optional<Utilisateur> opt = utilisateurRepository.findById(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
 

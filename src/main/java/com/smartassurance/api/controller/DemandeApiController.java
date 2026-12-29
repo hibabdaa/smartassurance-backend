@@ -4,6 +4,7 @@ import com.smartassurance.dto.DemandeDto;
 import com.smartassurance.entity.DemandeRemboursement;
 import com.smartassurance.entity.enums.StatutDemande;
 import com.smartassurance.service.DemandeService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -39,7 +40,7 @@ public class DemandeApiController {
     }
 
     @PostMapping
-    public ResponseEntity<?> createDemande(@RequestBody DemandeDto demandeDto,
+    public ResponseEntity<?> createDemande(@Valid @RequestBody DemandeDto demandeDto,
                                            @RequestParam(required = false) String username) {
         // Si le username n'est pas fourni, on met "client" par défaut
         String userToUse = (username != null) ? username : "client";

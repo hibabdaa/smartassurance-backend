@@ -53,6 +53,7 @@ class AuthApiControllerTest {
         user.setActif(true);
 
         Mockito.when(utilisateurRepository.findByUsername("admin")).thenReturn(Optional.of(user));
+        Mockito.when(passwordEncoder.matches("admin123", "admin123")).thenReturn(true);
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

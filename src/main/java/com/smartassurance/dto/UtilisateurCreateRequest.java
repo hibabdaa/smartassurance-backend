@@ -4,6 +4,7 @@ import com.smartassurance.entity.enums.Role;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /** Création d'un compte par l'administrateur, avec choix du rôle. */
@@ -14,6 +15,7 @@ public class UtilisateurCreateRequest {
     private String username;
 
     @NotBlank
+    @Size(max = 72) // limite de BCrypt
     private String password;
 
     @NotNull
